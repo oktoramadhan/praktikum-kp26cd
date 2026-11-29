@@ -1,0 +1,1397 @@
+---
+sidebar_position: 1
+description: "Pengenalan Doubly Linked List dan Circular Linked List dalam bahasa C"
+---
+
+# Doubly Linked List
+
+Pada pertemuan sebelumnya, kita telah mempelajari **Singly Linked List**,
+yaitu struktur data yang terdiri dari node-node yang saling terhubung
+menggunakan pointer `next`.
+
+Pada Singly Linked List, setiap node hanya dapat menunjuk ke node
+berikutnya. Karena itu, untuk bergerak dari satu node ke node sebelumnya,
+kita harus memulai traversal kembali dari `head`.
+
+Sekarang kita akan mempelajari jenis linked list yang memiliki hubungan
+dua arah, yaitu **Doubly Linked List**.
+
+Dengan Doubly Linked List, setiap node tidak hanya menyimpan alamat node
+berikutnya, tetapi juga alamat node sebelumnya. Hal ini memungkinkan kita
+melakukan traversal dari depan ke belakang maupun dari belakang ke depan.
+
+Selain Doubly Linked List, bagian lanjutan slide juga memperkenalkan
+**Circular Linked List** serta beberapa latihan pencarian dan pembaruan
+data pada linked list. Topik tersebut akan dibahas pada bagian tersendiri
+di akhir materi.
+
+---
+
+## Apa itu Doubly Linked List?
+
+**Doubly Linked List** adalah struktur data linear yang terdiri dari
+sekumpulan node. Setiap node memiliki tiga bagian utama:
+
+1. **Data**, yaitu nilai atau informasi yang disimpan.
+2. **Previous pointer (`prev`)**, yaitu pointer yang menyimpan alamat
+   node sebelumnya.
+3. **Next pointer (`next`)**, yaitu pointer yang menyimpan alamat
+   node berikutnya.
+
+Berbeda dengan Singly Linked List yang hanya memiliki satu pointer
+penghubung, Doubly Linked List memiliki dua pointer sehingga hubungan
+antar-node dapat ditelusuri ke dua arah.
+
+Perhatikan ilustrasi berikut:
+
+```text
+                 HEAD                         TAIL
+                   |                            |
+                   v                            v
+NULL <-- [NULL | 10 | *] <-> [* | 20 | *] <-> [* | 30 | NULL] --> NULL
+```
+
+Pada ilustrasi tersebut:
+
+- Node pertama menyimpan data `10`.
+- Pointer `next` node pertama menunjuk ke node kedua.
+- Pointer `prev` node kedua menunjuk kembali ke node pertama.
+- Node ketiga menjadi node terakhir dalam list.
+- Pointer `next` node terakhir bernilai `NULL`.
+
+Dengan demikian, kita dapat menelusuri list dari node pertama menuju
+node terakhir maupun sebaliknya.
+
+### Perbedaan Singly dan Doubly Linked List
+
+Keduanya sama-sama menggunakan node dan pointer untuk menghubungkan
+data. Perbedaannya terletak pada jumlah arah hubungan yang disimpan.
+
+| Singly Linked List | Doubly Linked List |
+| :--- | :--- |
+| Memiliki pointer `next`. | Memiliki pointer `prev` dan `next`. |
+| Traversal dilakukan ke arah berikutnya. | Traversal dapat dilakukan ke depan dan ke belakang. |
+| Node terakhir memiliki `next = NULL`. | Node pertama memiliki `prev = NULL`, sedangkan node terakhir memiliki `next = NULL`. |
+| Struktur node lebih sederhana. | Setiap node menyimpan satu pointer tambahan. |
+
+:::info
+Doubly Linked List membutuhkan ruang tambahan untuk menyimpan pointer
+`prev` pada setiap node. Sebagai gantinya, kita mendapatkan kemampuan
+untuk bergerak ke dua arah.
+:::
+
+### Keuntungan Doubly Linked List
+
+Berdasarkan karakteristik tersebut, Doubly Linked List memiliki beberapa
+keuntungan dibandingkan Singly Linked List:
+
+- **Traversal dua arah:** kita dapat bergerak dari depan ke belakang
+  maupun dari belakang ke depan.
+- **Memudahkan penghapusan node:** ketika alamat node yang ingin dihapus
+  sudah diketahui, kita dapat menghubungkan node sebelumnya dengan node
+  sesudahnya tanpa harus mencari node sebelumnya dari `head`.
+
+Keuntungan kedua ini akan lebih mudah dipahami ketika kita melihat
+bagaimana pointer `prev` dan `next` diatur saat sebuah node dihapus.
+
+---
+
+## Struktur Doubly Linked List
+
+Sebelum membuat Doubly Linked List, kita perlu memahami struktur node
+serta pointer yang digunakan untuk menghubungkan setiap node.
+
+### Node
+
+Setiap node pada Doubly Linked List memiliki tiga bagian:
+
+```text
++----------+----------+----------+
+|   prev   |   data   |   next   |
++----------+----------+----------+
+```
+
+- `prev` menyimpan alamat node sebelumnya.
+- `data` menyimpan nilai atau informasi.
+- `next` menyimpan alamat node berikutnya.
+
+Pada bahasa C, struktur tersebut dapat dibuat menggunakan `struct`:
+
+```c
+struct Node {
+    int data;
+    struct Node *prev;
+    struct Node *next;
+};
+```
+
+Perhatikan bahwa `prev` dan `next` sama-sama bertipe pointer ke
+`struct Node`.
+
+### Head Pointer
+
+**Head** adalah pointer yang menyimpan alamat node pertama dalam linked
+list.
+
+Contoh:
+
+```c
+struct Node *head = NULL;
+```
+
+Jika list masih kosong, `head` bernilai `NULL`. Setelah node pertama
+berhasil dibuat, `head` akan menunjuk ke node tersebut.
+
+Pada Doubly Linked List biasa, node pertama tidak memiliki node
+sebelumnya. Karena itu:
+
+```c
+head->prev = NULL;
+```
+
+### Tail Pointer
+
+**Tail** adalah pointer yang menyimpan alamat node terakhir dalam linked
+list.
+
+Contoh:
+
+```c
+struct Node *tail = NULL;
+```
+
+Penggunaan `tail` memudahkan kita mengakses node terakhir secara langsung,
+terutama ketika ingin melakukan traversal dari belakang.
+
+Pada Doubly Linked List biasa, node terakhir tidak memiliki node
+berikutnya. Karena itu:
+
+```c
+tail->next = NULL;
+```
+
+### Hubungan Pointer pada Node
+
+Untuk sebuah list yang berisi tiga node, hubungan pointer-nya dapat
+digambarkan sebagai berikut:
+
+```text
+HEAD                                           TAIL
+ |                                               |
+ v                                               v
++------+------+------+   +------+------+------+   +------+------+------+
+| NULL |  10  |   o--|-->|--o   |  20  |   o--|-->|--o   |  30  | NULL |
++------+------+------+   +------+------+------+   +------+------+------+
+        prev  data next       prev  data next       prev  data next
+```
+
+Hal yang perlu diperhatikan:
+
+- `head->prev` harus bernilai `NULL`.
+- `tail->next` harus bernilai `NULL`.
+- Jika node A terhubung ke node B melalui `A->next`, maka
+  `B->prev` harus menunjuk kembali ke A.
+
+Dengan kata lain, hubungan dua arah harus selalu dijaga agar list
+konsisten.
+
+---
+
+## Membuat Node Baru
+
+Seperti pada Singly Linked List, node pada Doubly Linked List dapat dibuat
+secara dinamis menggunakan **dynamic memory allocation**.
+
+Kita menggunakan `malloc()` untuk meminta ruang memori yang cukup bagi
+satu buah `struct Node`.
+
+Pastikan file program menyertakan header:
+
+```c
+#include <stdlib.h>
+```
+
+Header tersebut menyediakan deklarasi fungsi `malloc()` dan `free()`.
+
+### Function untuk Membuat Node
+
+Agar proses pembuatan node dapat digunakan kembali, kita dapat membuat
+function bernama `createNode()`.
+
+```c
+struct Node *createNode(int data) {
+    struct Node *newNode = malloc(sizeof(struct Node));
+
+    if (newNode == NULL) {
+        return NULL;
+    }
+
+    newNode->data = data;
+    newNode->prev = NULL;
+    newNode->next = NULL;
+
+    return newNode;
+}
+```
+
+Mari kita pahami bagian-bagian pentingnya.
+
+```c
+struct Node *newNode = malloc(sizeof(struct Node));
+```
+
+Baris tersebut meminta memori yang cukup untuk menyimpan satu buah
+`struct Node`.
+
+Selanjutnya, kita memeriksa apakah alokasi memori berhasil:
+
+```c
+if (newNode == NULL) {
+    return NULL;
+}
+```
+
+Jika `malloc()` gagal, function mengembalikan `NULL` agar program tidak
+mencoba mengakses node yang belum berhasil dibuat.
+
+Kemudian kita mengisi bagian data:
+
+```c
+newNode->data = data;
+```
+
+Karena node baru belum terhubung dengan node lain, kedua pointer
+penghubung diinisialisasi dengan `NULL`:
+
+```c
+newNode->prev = NULL;
+newNode->next = NULL;
+```
+
+Terakhir, alamat node baru dikembalikan:
+
+```c
+return newNode;
+```
+
+:::info
+Operator `->` digunakan untuk mengakses anggota `struct` melalui pointer.
+
+Contoh:
+
+```c
+newNode->data = data;
+```
+
+Bentuk tersebut setara dengan:
+
+```c
+(*newNode).data = data;
+```
+
+:::
+
+### Membuat dan Menghubungkan Node
+
+Sekarang kita akan membuat tiga node, kemudian menghubungkannya menjadi
+sebuah Doubly Linked List.
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+struct Node {
+    int data;
+    struct Node *prev;
+    struct Node *next;
+};
+
+struct Node *createNode(int data) {
+    struct Node *newNode = malloc(sizeof(struct Node));
+
+    if (newNode == NULL) {
+        return NULL;
+    }
+
+    newNode->data = data;
+    newNode->prev = NULL;
+    newNode->next = NULL;
+
+    return newNode;
+}
+
+int main(void) {
+    struct Node *head = createNode(10);
+    struct Node *second = createNode(20);
+    struct Node *tail = createNode(30);
+
+    if (head == NULL || second == NULL || tail == NULL) {
+        free(head);
+        free(second);
+        free(tail);
+        return 1;
+    }
+
+    head->next = second;
+    second->prev = head;
+
+    second->next = tail;
+    tail->prev = second;
+
+    printf("Node pertama : %d\n", head->data);
+    printf("Node kedua   : %d\n", head->next->data);
+    printf("Node ketiga  : %d\n", tail->data);
+
+    free(tail);
+    free(second);
+    free(head);
+
+    return 0;
+}
+```
+
+**Output di terminal:**
+
+```text
+Node pertama : 10
+Node kedua   : 20
+Node ketiga  : 30
+```
+
+Perhatikan bagaimana kita menghubungkan node pertama dan kedua:
+
+```c
+head->next = second;
+second->prev = head;
+```
+
+Baris pertama membuat node pertama menunjuk ke node kedua. Baris kedua
+membuat node kedua menunjuk kembali ke node pertama.
+
+Hubungan ini perlu dilakukan untuk setiap pasangan node yang bersebelahan.
+
+Struktur akhirnya:
+
+```text
+NULL <- 10 <-> 20 <-> 30 -> NULL
+```
+
+---
+
+## Traversing a Doubly Linked List
+
+**Traversal** adalah proses mengunjungi setiap node pada linked list
+secara berurutan.
+
+Salah satu kelebihan Doubly Linked List adalah traversal dapat dilakukan
+dari dua arah:
+
+1. **Forward traversal**, dimulai dari `head` dan mengikuti pointer
+   `next`.
+2. **Backward traversal**, dimulai dari `tail` dan mengikuti pointer
+   `prev`.
+
+### Forward Traversal
+
+Forward traversal digunakan untuk mengunjungi node dari awal sampai akhir
+linked list.
+
+Contoh function:
+
+```c
+void printForward(struct Node *head) {
+    struct Node *current = head;
+
+    while (current != NULL) {
+        printf("%d <-> ", current->data);
+        current = current->next;
+    }
+
+    printf("NULL\n");
+}
+```
+
+Pada function tersebut, `current` dimulai dari `head`.
+
+Selama `current` tidak bernilai `NULL`, program akan menampilkan data
+node saat ini, lalu berpindah ke node berikutnya menggunakan:
+
+```c
+current = current->next;
+```
+
+Traversal berhenti ketika sudah melewati node terakhir dan `current`
+bernilai `NULL`.
+
+### Backward Traversal
+
+Backward traversal digunakan untuk mengunjungi node dari akhir menuju
+awal linked list.
+
+Contoh function:
+
+```c
+void printBackward(struct Node *tail) {
+    struct Node *current = tail;
+
+    while (current != NULL) {
+        printf("%d <-> ", current->data);
+        current = current->prev;
+    }
+
+    printf("NULL\n");
+}
+```
+
+Perbedaannya terletak pada dua hal:
+
+- Traversal dimulai dari `tail`.
+- Pointer berpindah menggunakan `prev`, bukan `next`.
+
+### Contoh Program Traversal Dua Arah
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+struct Node {
+    int data;
+    struct Node *prev;
+    struct Node *next;
+};
+
+struct Node *createNode(int data) {
+    struct Node *newNode = malloc(sizeof(struct Node));
+
+    if (newNode == NULL) {
+        return NULL;
+    }
+
+    newNode->data = data;
+    newNode->prev = NULL;
+    newNode->next = NULL;
+    return newNode;
+}
+
+void printForward(struct Node *head) {
+    struct Node *current = head;
+
+    while (current != NULL) {
+        printf("%d <-> ", current->data);
+        current = current->next;
+    }
+
+    printf("NULL\n");
+}
+
+void printBackward(struct Node *tail) {
+    struct Node *current = tail;
+
+    while (current != NULL) {
+        printf("%d <-> ", current->data);
+        current = current->prev;
+    }
+
+    printf("NULL\n");
+}
+
+void freeList(struct Node *head) {
+    while (head != NULL) {
+        struct Node *temp = head;
+        head = head->next;
+        free(temp);
+    }
+}
+
+int main(void) {
+    struct Node *head = createNode(10);
+    struct Node *second = createNode(20);
+    struct Node *tail = createNode(30);
+
+    if (head == NULL || second == NULL || tail == NULL) {
+        free(head);
+        free(second);
+        free(tail);
+        return 1;
+    }
+
+    head->next = second;
+    second->prev = head;
+    second->next = tail;
+    tail->prev = second;
+
+    printf("Forward  : ");
+    printForward(head);
+
+    printf("Backward : ");
+    printBackward(tail);
+
+    freeList(head);
+    return 0;
+}
+```
+
+**Output di terminal:**
+
+```text
+Forward  : 10 <-> 20 <-> 30 <-> NULL
+Backward : 30 <-> 20 <-> 10 <-> NULL
+```
+
+Dari output tersebut, kita dapat melihat bahwa data yang sama dapat
+dikunjungi dari dua arah yang berbeda.
+
+:::info
+Function `printBackward()` membutuhkan alamat node terakhir, sehingga
+contoh ini menyimpan pointer `tail`.
+:::
+
+---
+
+## Menghapus Node pada Doubly Linked List
+
+Salah satu keuntungan Doubly Linked List yang disebutkan pada slide
+adalah penghapusan node dapat menjadi lebih mudah ketika kita sudah
+memiliki alamat node yang ingin dihapus.
+
+Hal ini dimungkinkan karena node memiliki pointer `prev` dan `next`.
+Kita dapat menghubungkan node sebelum dan sesudah node target secara
+langsung.
+
+Misalnya terdapat list:
+
+```text
+10 <-> 20 <-> 30 <-> NULL
+```
+
+Kita ingin menghapus node yang menyimpan nilai `20`.
+
+Sebelum node dihapus, hubungan pointer-nya adalah:
+
+```text
+10 <-> 20 <-> 30
+```
+
+Setelah node `20` dilepaskan, node `10` perlu dihubungkan langsung dengan
+node `30`:
+
+```text
+10 <----------------> 30
+```
+
+Perubahan pointer yang diperlukan:
+
+```c
+nodeSebelumnya->next = nodeSesudahnya;
+nodeSesudahnya->prev = nodeSebelumnya;
+```
+
+### Contoh Function Menghapus Node yang Diketahui
+
+Berikut contoh function yang menerima alamat node target. Function juga
+memperbarui `head` atau `tail` ketika node yang dihapus berada di salah
+satu ujung list.
+
+```c
+void deleteNode(struct Node **head,
+                struct Node **tail,
+                struct Node *target) {
+    if (target == NULL) {
+        return;
+    }
+
+    if (target->prev != NULL) {
+        target->prev->next = target->next;
+    } else {
+        *head = target->next;
+    }
+
+    if (target->next != NULL) {
+        target->next->prev = target->prev;
+    } else {
+        *tail = target->prev;
+    }
+
+    free(target);
+}
+```
+
+Mari kita pahami bagian-bagiannya.
+
+Pertama, jika node target memiliki node sebelumnya, pointer `next` dari
+node sebelumnya diarahkan ke node setelah target:
+
+```c
+target->prev->next = target->next;
+```
+
+Jika `target->prev` bernilai `NULL`, berarti target adalah node pertama.
+Karena itu, `head` harus dipindahkan ke node berikutnya:
+
+```c
+*head = target->next;
+```
+
+Selanjutnya, jika target memiliki node setelahnya, pointer `prev` dari
+node tersebut diarahkan ke node sebelum target:
+
+```c
+target->next->prev = target->prev;
+```
+
+Jika `target->next` bernilai `NULL`, berarti target adalah node terakhir.
+Karena itu, `tail` harus diperbarui:
+
+```c
+*tail = target->prev;
+```
+
+Setelah hubungan pointer diperbaiki, memori node target dilepaskan:
+
+```c
+free(target);
+```
+
+:::warning
+Function di atas mengasumsikan `target` merupakan node yang memang
+termasuk dalam linked list yang diberikan. Jangan memberikan pointer
+ke node yang sudah dihapus atau pointer yang tidak valid.
+:::
+
+### Contoh Program Deletion
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+struct Node {
+    int data;
+    struct Node *prev;
+    struct Node *next;
+};
+
+struct Node *createNode(int data) {
+    struct Node *newNode = malloc(sizeof(struct Node));
+
+    if (newNode == NULL) {
+        return NULL;
+    }
+
+    newNode->data = data;
+    newNode->prev = NULL;
+    newNode->next = NULL;
+    return newNode;
+}
+
+void printForward(struct Node *head) {
+    struct Node *current = head;
+
+    while (current != NULL) {
+        printf("%d <-> ", current->data);
+        current = current->next;
+    }
+
+    printf("NULL\n");
+}
+
+void deleteNode(struct Node **head,
+                struct Node **tail,
+                struct Node *target) {
+    if (target == NULL) {
+        return;
+    }
+
+    if (target->prev != NULL) {
+        target->prev->next = target->next;
+    } else {
+        *head = target->next;
+    }
+
+    if (target->next != NULL) {
+        target->next->prev = target->prev;
+    } else {
+        *tail = target->prev;
+    }
+
+    free(target);
+}
+
+void freeList(struct Node *head) {
+    while (head != NULL) {
+        struct Node *temp = head;
+        head = head->next;
+        free(temp);
+    }
+}
+
+int main(void) {
+    struct Node *head = createNode(10);
+    struct Node *middle = createNode(20);
+    struct Node *tail = createNode(30);
+
+    if (head == NULL || middle == NULL || tail == NULL) {
+        free(head);
+        free(middle);
+        free(tail);
+        return 1;
+    }
+
+    head->next = middle;
+    middle->prev = head;
+    middle->next = tail;
+    tail->prev = middle;
+
+    printf("Sebelum deletion : ");
+    printForward(head);
+
+    deleteNode(&head, &tail, middle);
+
+    printf("Setelah deletion : ");
+    printForward(head);
+
+    freeList(head);
+    return 0;
+}
+```
+
+**Output di terminal:**
+
+```text
+Sebelum deletion : 10 <-> 20 <-> 30 <-> NULL
+Setelah deletion : 10 <-> 30 <-> NULL
+```
+
+Contoh ini menunjukkan bahwa setelah node `20` dihapus, node `10` dan
+`30` tetap terhubung dua arah.
+
+:::info
+Contoh penghapusan ini merupakan pengembangan praktikum untuk memperjelas
+keuntungan Doubly Linked List yang disebutkan pada slide. Bagian utama
+slide menjelaskan konsep dan kelebihannya, bukan memberikan implementasi
+function deletion secara lengkap.
+:::
+
+---
+
+## Use Cases of Doubly Linked List
+
+Doubly Linked List dapat digunakan pada aplikasi yang membutuhkan
+perpindahan data ke depan dan ke belakang.
+
+Beberapa contoh penggunaannya adalah:
+
+### Undo dan Redo
+
+Pada text editor atau aplikasi lain, pengguna dapat membatalkan tindakan
+(*undo*) dan mengembalikannya kembali (*redo*).
+
+Riwayat tindakan dapat dihubungkan sehingga aplikasi dapat bergerak ke
+riwayat sebelumnya maupun berikutnya.
+
+### Navigation
+
+Sistem navigasi yang memungkinkan pengguna berpindah ke halaman
+sebelumnya dan berikutnya dapat memanfaatkan konsep hubungan dua arah.
+
+### Music Playlist
+
+Pada pemutar musik, pengguna dapat berpindah ke lagu berikutnya maupun
+kembali ke lagu sebelumnya.
+
+### Memory Management
+
+Konsep linked list dua arah juga dapat digunakan dalam pengelolaan blok
+memori, misalnya ketika sistem perlu menghubungkan blok yang berdekatan.
+
+Contoh-contoh tersebut sesuai dengan aplikasi Doubly Linked List yang
+dicantumkan pada slide.
+
+---
+
+## Circular Linked List
+
+Setelah mempelajari Doubly Linked List, slide berikutnya memperkenalkan
+jenis linked list lain, yaitu **Circular Linked List**.
+
+**Circular Linked List** adalah variasi linked list ketika node terakhir
+tidak menunjuk ke `NULL`, tetapi menunjuk kembali ke node pertama
+sehingga membentuk sebuah lingkaran.
+
+Perbedaan sederhananya:
+
+```text
+Linked List biasa:
+
+HEAD -> 10 -> 20 -> 30 -> NULL
+
+Circular Linked List:
+
+HEAD -> 10 -> 20 -> 30 --+
+        ^                 |
+        +-----------------+
+```
+
+Pada Circular Linked List, tidak ada ujung `NULL` pada hubungan yang
+menghubungkan node terakhir kembali ke node pertama.
+
+### Jenis Circular Linked List
+
+Slide membagi Circular Linked List menjadi dua jenis:
+
+1. **Singly Circular Linked List:** setiap node memiliki pointer `next`,
+   dan node terakhir menunjuk kembali ke node pertama.
+2. **Doubly Circular Linked List:** setiap node memiliki pointer `prev`
+   dan `next`. Node terakhir terhubung ke node pertama, dan node pertama
+   juga terhubung kembali ke node terakhir.
+
+Ilustrasi sederhana:
+
+```text
+Singly Circular:
+
+HEAD -> [10] -> [20] -> [30]
+         ^                 |
+         |_________________|
+
+Doubly Circular:
+
+       +-----------------------------+
+       |                             v
+HEAD [10] <-> [20] <-> [30]
+       ^                             |
+       +-----------------------------+
+```
+
+Pada Doubly Circular Linked List:
+
+- `head->prev` menunjuk ke node terakhir.
+- `tail->next` menunjuk kembali ke node pertama.
+
+Berbeda dengan Doubly Linked List biasa yang menggunakan `NULL` pada
+`head->prev` dan `tail->next`.
+
+### Applications of Circular Linked List
+
+Circular Linked List dapat digunakan pada beberapa kebutuhan berikut:
+
+| Aplikasi | Kegunaan |
+| :--- | :--- |
+| **Round-Robin Scheduling** | Mengatur giliran proses secara bergantian dalam urutan melingkar. |
+| **Circular Buffer** | Mengelola aliran data berkelanjutan dengan posisi yang berputar. |
+| **Turn-Based Game** | Mengatur giliran pemain secara melingkar. |
+| **Music/Video Playlist** | Memutar kembali daftar ke item pertama setelah mencapai item terakhir. |
+
+### Implementation and Operations
+
+Pada Circular Linked List, beberapa operasi dasar yang dapat dilakukan
+adalah:
+
+#### Traversal
+
+Traversal dimulai dari `head` dan mengikuti pointer ke node berikutnya.
+Berbeda dengan linked list biasa, traversal tidak berhenti ketika
+menemukan `NULL`, tetapi ketika pointer kembali ke node awal.
+
+Karena itu, kondisi penghentian traversal perlu disesuaikan. Jika kita
+menggunakan kondisi `current != NULL` pada list yang benar-benar melingkar,
+loop tidak akan berhenti selama hubungan circular tetap terjaga.
+
+#### Insertion
+
+Node baru dapat ditambahkan pada bagian awal, akhir, atau posisi tertentu.
+Setelah node baru ditambahkan, hubungan pointer perlu diatur kembali agar
+struktur melingkar tetap terjaga.
+
+#### Deletion
+
+Node dapat dihapus dengan menyesuaikan pointer dari node-node yang
+terhubung dengannya. Setelah penghapusan, hubungan circular harus tetap
+terbentuk.
+
+:::info
+Bagian Circular Linked List di sini merupakan pengenalan sesuai slide
+lanjutan. Fokus utama materi praktikum ini tetap pada **Doubly Linked
+List**. Implementasi operasi Circular Linked List dapat dibahas lebih
+lanjut pada materi tersendiri.
+:::
+
+---
+
+## Searching dan Updating pada Linked List
+
+Bagian latihan pada slide meminta kita melakukan pencarian dan pembaruan
+data pada linked list. Operasi ini dapat dilakukan dengan traversal.
+
+Pada Doubly Linked List, kita dapat melakukan pencarian dari `head`
+dengan mengikuti pointer `next`, sama seperti traversal ke depan.
+
+### Searching
+
+**Searching** adalah proses mencari apakah sebuah nilai terdapat di
+dalam linked list.
+
+Misalnya kita memiliki list:
+
+```text
+10 <-> 20 <-> 30 <-> 40 <-> NULL
+```
+
+Jika kita mencari nilai `30`, program memeriksa node dari awal sampai
+nilai ditemukan atau sampai akhir list.
+
+Contoh function:
+
+```c
+int searchValue(struct Node *head, int key) {
+    struct Node *current = head;
+
+    while (current != NULL) {
+        if (current->data == key) {
+            return 1;
+        }
+
+        current = current->next;
+    }
+
+    return 0;
+}
+```
+
+Function mengembalikan:
+
+```text
+1 -> nilai ditemukan
+0 -> nilai tidak ditemukan
+```
+
+Contoh pemanggilan:
+
+```c
+if (searchValue(head, 30)) {
+    printf("Value is found\n");
+} else {
+    printf("Value is not found\n");
+}
+```
+
+### Searching Berdasarkan Posisi
+
+Selain mengetahui apakah suatu nilai ditemukan, kita juga dapat mencari
+posisi kemunculan nilai tersebut.
+
+Contoh function:
+
+```c
+int findPosition(struct Node *head, int key) {
+    struct Node *current = head;
+    int position = 1;
+
+    while (current != NULL) {
+        if (current->data == key) {
+            return position;
+        }
+
+        current = current->next;
+        position++;
+    }
+
+    return -1;
+}
+```
+
+Function mengembalikan posisi jika nilai ditemukan. Jika tidak ditemukan,
+function mengembalikan `-1`.
+
+Contoh pemanggilan:
+
+```c
+int position = findPosition(head, 30);
+
+if (position != -1) {
+    printf("Value found at position %d\n", position);
+} else {
+    printf("Value is not found\n");
+}
+```
+
+Pada contoh ini, posisi node dimulai dari `1` untuk node pertama.
+
+### Updating Berdasarkan Posisi
+
+**Updating** adalah proses mengubah data yang tersimpan pada sebuah node.
+
+Misalnya kita memiliki:
+
+```text
+10 <-> 20 <-> 30 <-> NULL
+```
+
+Kita ingin mengubah nilai pada posisi ke-2 menjadi `25`.
+
+Hasilnya:
+
+```text
+10 <-> 25 <-> 30 <-> NULL
+```
+
+Contoh function:
+
+```c
+int updateAtPosition(struct Node *head, int position, int newValue) {
+    if (position < 1) {
+        return 0;
+    }
+
+    struct Node *current = head;
+    int currentPosition = 1;
+
+    while (current != NULL && currentPosition < position) {
+        current = current->next;
+        currentPosition++;
+    }
+
+    if (current == NULL) {
+        return 0;
+    }
+
+    current->data = newValue;
+    return 1;
+}
+```
+
+Function mengembalikan `1` jika pembaruan berhasil dan `0` jika posisi
+yang diminta tidak tersedia.
+
+### Updating Berdasarkan Nilai Lama
+
+Selain berdasarkan posisi, kita juga dapat mengganti seluruh node yang
+memiliki nilai tertentu.
+
+Contoh, list awal:
+
+```text
+10 <-> 20 <-> 10 <-> 30 <-> 10 <-> NULL
+```
+
+Kita ingin mengganti semua nilai `10` menjadi `99`.
+
+Hasilnya:
+
+```text
+99 <-> 20 <-> 99 <-> 30 <-> 99 <-> NULL
+```
+
+Contoh function:
+
+```c
+int updateAllValues(struct Node *head, int oldValue, int newValue) {
+    struct Node *current = head;
+    int updatedCount = 0;
+
+    while (current != NULL) {
+        if (current->data == oldValue) {
+            current->data = newValue;
+            updatedCount++;
+        }
+
+        current = current->next;
+    }
+
+    return updatedCount;
+}
+```
+
+Nilai yang dikembalikan adalah jumlah node yang berhasil diperbarui.
+
+---
+
+## Mengelola Memori Doubly Linked List
+
+Setiap node yang dibuat menggunakan `malloc()` perlu dilepaskan kembali
+ketika sudah tidak digunakan.
+
+Kita dapat menggunakan `free()` untuk melepaskan memori dari satu node.
+Jika ingin menghapus seluruh isi list, kita dapat menelusuri node dari
+`head` dan membebaskan setiap node satu per satu.
+
+Contoh function:
+
+```c
+void freeList(struct Node **head, struct Node **tail) {
+    struct Node *current = *head;
+
+    while (current != NULL) {
+        struct Node *nextNode = current->next;
+        free(current);
+        current = nextNode;
+    }
+
+    *head = NULL;
+    *tail = NULL;
+}
+```
+
+Perhatikan urutan berikut:
+
+```c
+struct Node *nextNode = current->next;
+free(current);
+current = nextNode;
+```
+
+Alamat node berikutnya disimpan terlebih dahulu sebelum node saat ini
+dilepaskan. Setelah `free(current)` dijalankan, kita tidak boleh lagi
+mengakses anggota dari node yang sudah dibebaskan.
+
+Setelah semua node dilepaskan, `head` dan `tail` diatur kembali menjadi
+`NULL` karena list sudah kosong.
+
+:::warning
+Jangan memanggil `free()` pada node yang sama lebih dari satu kali.
+Jangan pula membaca `current->next` setelah `current` dibebaskan.
+:::
+
+---
+
+## Common Mistakes pada Doubly Linked List
+
+Kesalahan pada Doubly Linked List sering terjadi ketika hubungan dua arah
+tidak diperbarui secara konsisten.
+
+### 1. Lupa Memperbarui Pointer `prev`
+
+Ketika menghubungkan dua node, jangan hanya mengatur pointer `next`.
+Pointer `prev` dari node berikutnya juga perlu diarahkan kembali.
+
+```c
+first->next = second;
+second->prev = first;
+```
+
+Jika hanya `first->next` yang diatur, traversal ke depan mungkin terlihat
+berhasil, tetapi traversal ke belakang tidak memiliki hubungan yang benar.
+
+### 2. Tidak Mengatur `head->prev` dan `tail->next`
+
+Pada Doubly Linked List biasa:
+
+```c
+head->prev = NULL;
+tail->next = NULL;
+```
+
+Kedua kondisi tersebut menandai batas awal dan akhir list.
+
+### 3. Tidak Memperbarui Head atau Tail
+
+Jika node pertama dihapus, `head` harus berpindah ke node berikutnya.
+Jika node terakhir dihapus, `tail` harus berpindah ke node sebelumnya.
+
+Selain itu, pointer ujung yang baru juga harus disesuaikan menjadi `NULL`.
+
+### 4. Mengakses Node Setelah `free()`
+
+Setelah memori node dilepaskan menggunakan `free()`, jangan lagi
+mengakses `data`, `prev`, atau `next` dari node tersebut.
+
+Simpan alamat yang masih diperlukan sebelum memanggil `free()`.
+
+### 5. Tidak Memeriksa Kondisi List Kosong
+
+Sebelum melakukan operasi, periksa apakah `head` atau node target bernilai
+`NULL`. Hal ini penting agar program tidak mencoba mengakses anggota dari
+pointer yang tidak menunjuk ke node valid.
+
+---
+
+## Best Practices
+
+Agar implementasi Doubly Linked List lebih aman dan mudah dipahami,
+perhatikan beberapa kebiasaan berikut:
+
+- Inisialisasikan `head` dan `tail` dengan `NULL` ketika membuat list kosong.
+- Atur `prev` dan `next` pada node baru sebelum menghubungkannya ke list.
+- Periksa hasil `malloc()` sebelum menggunakan node.
+- Gunakan pointer sementara seperti `current` ketika melakukan traversal.
+- Pastikan setiap hubungan `next` memiliki hubungan balik `prev` yang sesuai.
+- Perbarui `head` dan `tail` ketika node di bagian awal atau akhir dihapus.
+- Lepaskan memori node menggunakan `free()` ketika node sudah tidak digunakan.
+
+---
+
+## Practice
+
+Setelah memahami Doubly Linked List dan operasi dasar pada linked list,
+sekarang saatnya mencoba menerapkan konsep tersebut.
+
+Pada latihan berikut, gunakan struktur node:
+
+```c
+struct Node {
+    int data;
+    struct Node *prev;
+    struct Node *next;
+};
+```
+
+Untuk setiap latihan, pastikan hubungan `prev` dan `next` tetap konsisten
+setelah data dicari atau diperbarui.
+
+### Practice 1 — Searching for a Value
+
+Buatlah function untuk mencari sebuah nilai di dalam linked list.
+
+Function menerima `head` dan nilai yang ingin dicari. Jika nilai ditemukan,
+function mengembalikan `1`. Jika tidak ditemukan, function mengembalikan
+`0`.
+
+Contoh list:
+
+```text
+10 <-> 20 <-> 30 <-> 40 <-> NULL
+```
+
+Contoh:
+
+```text
+Nilai yang dicari : 30
+Hasil             : 1
+```
+
+Jika nilai yang dicari adalah `50`, hasilnya:
+
+```text
+Nilai yang dicari : 50
+Hasil             : 0
+```
+
+### Practice 2 — Searching dan Menampilkan Posisi
+
+Buatlah function untuk mencari sebuah nilai dan menampilkan posisinya
+di dalam linked list.
+
+Ketentuannya:
+
+- Jika nilai ditemukan, tampilkan posisi nilai tersebut.
+- Jika nilai tidak ditemukan, tampilkan `Value is not found`.
+- Posisi node dimulai dari `1`.
+
+Contoh list:
+
+```text
+10 <-> 20 <-> 30 <-> 40 <-> NULL
+```
+
+Jika nilai yang dicari adalah `30`:
+
+```text
+Value found at position 3
+```
+
+Jika nilai yang dicari adalah `50`:
+
+```text
+Value is not found
+```
+
+### Practice 3 — Updating Berdasarkan Posisi
+
+Buatlah program untuk mengubah nilai node berdasarkan posisi.
+
+Program menerima dua informasi:
+
+1. Posisi node yang ingin diubah.
+2. Nilai baru yang akan disimpan.
+
+Contoh list awal:
+
+```text
+10 <-> 20 <-> 30 <-> 40 <-> NULL
+```
+
+Posisi yang ingin diubah:
+
+```text
+2
+```
+
+Nilai baru:
+
+```text
+25
+```
+
+Hasil akhir:
+
+```text
+10 <-> 25 <-> 30 <-> 40 <-> NULL
+```
+
+Jika posisi yang dimasukkan tidak tersedia, tampilkan pesan bahwa posisi
+tidak valid dan jangan mengubah isi list.
+
+### Practice 4 — Updating Berdasarkan Nilai
+
+Buatlah program untuk mengganti seluruh node yang memiliki nilai lama
+dengan nilai baru.
+
+Program menerima dua informasi:
+
+1. Nilai lama yang ingin diganti.
+2. Nilai baru sebagai penggantinya.
+
+Contoh list awal:
+
+```text
+10 <-> 20 <-> 10 <-> 30 <-> 10 <-> NULL
+```
+
+Nilai lama:
+
+```text
+10
+```
+
+Nilai baru:
+
+```text
+99
+```
+
+Hasil akhir:
+
+```text
+99 <-> 20 <-> 99 <-> 30 <-> 99 <-> NULL
+```
+
+Pastikan semua node yang memiliki nilai lama diperbarui, bukan hanya
+kemunculan pertama.
+
+---
+
+## Ringkasan
+
+**Doubly Linked List** adalah struktur data linear yang setiap node-nya
+memiliki data, pointer `prev`, dan pointer `next`.
+
+Dengan dua pointer penghubung tersebut, traversal dapat dilakukan dari
+awal menuju akhir maupun dari akhir menuju awal.
+
+Beberapa konsep penting yang telah kita pelajari:
+
+```text
+Node       -> menyimpan data, prev, dan next
+Head       -> menunjuk ke node pertama
+Tail       -> menunjuk ke node terakhir
+Traversal  -> mengunjungi node-node pada list
+Deletion   -> menghapus node dengan memperbarui hubungan pointer
+Searching  -> mencari nilai pada linked list
+Updating   -> memperbarui nilai pada node
+```
+
+Kita juga telah mengenal **Circular Linked List**, yaitu variasi linked
+list yang node terakhirnya terhubung kembali ke node pertama.
+
+Dengan memahami struktur dan hubungan pointer pada Doubly Linked List,
+kalian dapat membangun struktur data yang memungkinkan penelusuran dua
+arah dan menjadi dasar untuk mempelajari variasi linked list lainnya.
