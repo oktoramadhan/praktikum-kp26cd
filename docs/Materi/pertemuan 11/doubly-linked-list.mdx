@@ -1,6 +1,6 @@
 ---
 sidebar_position: 1
-description: "Pengenalan Doubly Linked List dan Circular Linked List dalam bahasa C"
+description: "Pengenalan Doubly Linked List dalam bahasa C"
 ---
 
 # Doubly Linked List
@@ -20,10 +20,9 @@ Dengan Doubly Linked List, setiap node tidak hanya menyimpan alamat node
 berikutnya, tetapi juga alamat node sebelumnya. Hal ini memungkinkan kita
 melakukan traversal dari depan ke belakang maupun dari belakang ke depan.
 
-Selain Doubly Linked List, bagian lanjutan slide juga memperkenalkan
-**Circular Linked List** serta beberapa latihan pencarian dan pembaruan
-data pada linked list. Topik tersebut akan dibahas pada bagian tersendiri
-di akhir materi.
+Di akhir materi ini juga terdapat latihan pencarian dan pembaruan data
+pada linked list. Variasi lainnya, yaitu **Circular Linked List**, dibahas
+pada halaman tersendiri: [Circular Linked List](./circular-linked-list.mdx).
 
 ---
 
@@ -808,115 +807,6 @@ dicantumkan pada slide.
 
 ---
 
-## Circular Linked List
-
-Setelah mempelajari Doubly Linked List, slide berikutnya memperkenalkan
-jenis linked list lain, yaitu **Circular Linked List**.
-
-**Circular Linked List** adalah variasi linked list ketika node terakhir
-tidak menunjuk ke `NULL`, tetapi menunjuk kembali ke node pertama
-sehingga membentuk sebuah lingkaran.
-
-Perbedaan sederhananya:
-
-```text
-Linked List biasa:
-
-HEAD -> 10 -> 20 -> 30 -> NULL
-
-Circular Linked List:
-
-HEAD -> 10 -> 20 -> 30 --+
-        ^                 |
-        +-----------------+
-```
-
-Pada Circular Linked List, tidak ada ujung `NULL` pada hubungan yang
-menghubungkan node terakhir kembali ke node pertama.
-
-### Jenis Circular Linked List
-
-Slide membagi Circular Linked List menjadi dua jenis:
-
-1. **Singly Circular Linked List:** setiap node memiliki pointer `next`,
-   dan node terakhir menunjuk kembali ke node pertama.
-2. **Doubly Circular Linked List:** setiap node memiliki pointer `prev`
-   dan `next`. Node terakhir terhubung ke node pertama, dan node pertama
-   juga terhubung kembali ke node terakhir.
-
-Ilustrasi sederhana:
-
-```text
-Singly Circular:
-
-HEAD -> [10] -> [20] -> [30]
-         ^                 |
-         |_________________|
-
-Doubly Circular:
-
-       +-----------------------------+
-       |                             v
-HEAD [10] <-> [20] <-> [30]
-       ^                             |
-       +-----------------------------+
-```
-
-Pada Doubly Circular Linked List:
-
-- `head->prev` menunjuk ke node terakhir.
-- `tail->next` menunjuk kembali ke node pertama.
-
-Berbeda dengan Doubly Linked List biasa yang menggunakan `NULL` pada
-`head->prev` dan `tail->next`.
-
-### Applications of Circular Linked List
-
-Circular Linked List dapat digunakan pada beberapa kebutuhan berikut:
-
-| Aplikasi | Kegunaan |
-| :--- | :--- |
-| **Round-Robin Scheduling** | Mengatur giliran proses secara bergantian dalam urutan melingkar. |
-| **Circular Buffer** | Mengelola aliran data berkelanjutan dengan posisi yang berputar. |
-| **Turn-Based Game** | Mengatur giliran pemain secara melingkar. |
-| **Music/Video Playlist** | Memutar kembali daftar ke item pertama setelah mencapai item terakhir. |
-
-### Implementation and Operations
-
-Pada Circular Linked List, beberapa operasi dasar yang dapat dilakukan
-adalah:
-
-#### Traversal
-
-Traversal dimulai dari `head` dan mengikuti pointer ke node berikutnya.
-Berbeda dengan linked list biasa, traversal tidak berhenti ketika
-menemukan `NULL`, tetapi ketika pointer kembali ke node awal.
-
-Karena itu, kondisi penghentian traversal perlu disesuaikan. Jika kita
-menggunakan kondisi `current != NULL` pada list yang benar-benar melingkar,
-loop tidak akan berhenti selama hubungan circular tetap terjaga.
-
-#### Insertion
-
-Node baru dapat ditambahkan pada bagian awal, akhir, atau posisi tertentu.
-Setelah node baru ditambahkan, hubungan pointer perlu diatur kembali agar
-struktur melingkar tetap terjaga.
-
-#### Deletion
-
-Node dapat dihapus dengan menyesuaikan pointer dari node-node yang
-terhubung dengannya. Setelah penghapusan, hubungan circular harus tetap
-terbentuk.
-
-:::info
-Bagian Circular Linked List di sini merupakan pengenalan sesuai slide
-lanjutan. Fokus utama materi praktikum ini tetap pada **Doubly Linked
-List**. Implementasi operasi Circular Linked List dapat dibahas lebih
-lanjut pada materi tersendiri.
-:::
-
----
-
 ## Searching dan Updating pada Linked List
 
 Bagian latihan pada slide meminta kita melakukan pencarian dan pembaruan
@@ -1389,9 +1279,11 @@ Searching  -> mencari nilai pada linked list
 Updating   -> memperbarui nilai pada node
 ```
 
-Kita juga telah mengenal **Circular Linked List**, yaitu variasi linked
-list yang node terakhirnya terhubung kembali ke node pertama.
 
 Dengan memahami struktur dan hubungan pointer pada Doubly Linked List,
 kalian dapat membangun struktur data yang memungkinkan penelusuran dua
 arah dan menjadi dasar untuk mempelajari variasi linked list lainnya.
+
+Selanjutnya, pelajari variasi linked list yang node terakhirnya terhubung
+kembali ke node pertama pada materi
+[Circular Linked List](./circular-linked-list.mdx).

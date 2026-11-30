@@ -1,0 +1,393 @@
+.wrap {
+  --cl-next: var(--ifm-color-primary);
+  --cl-prev: #c2620a;
+  --cl-fresh: #15803d;
+  --cl-removed: #dc2626;
+  --cl-border: var(--ifm-color-emphasis-300);
+  --cl-surface: var(--ifm-background-surface-color);
+  --cl-muted: var(--ifm-color-emphasis-700);
+  --cl-on-primary: #ffffff;
+
+  margin: 1.5rem 0 2rem;
+  border: 1px solid var(--cl-border);
+  border-radius: 10px;
+  background: var(--ifm-background-color);
+  overflow: hidden;
+}
+
+[data-theme='dark'] .wrap {
+  --cl-prev: #f59e0b;
+  --cl-fresh: #4ade80;
+  --cl-removed: #f87171;
+  --cl-on-primary: #0b1f24;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--cl-border);
+  background: var(--cl-surface);
+}
+
+.title {
+  font-weight: 700;
+}
+
+.badge {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--cl-next);
+  color: var(--cl-next);
+}
+
+.badgeDoubly {
+  border-color: var(--cl-prev);
+  color: var(--cl-prev);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+}
+
+@media (max-width: 996px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stage {
+  padding: 0.5rem 0.5rem 0.25rem;
+  min-width: 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- edges ---------- */
+
+.edge {
+  fill: none;
+  stroke-width: 2.2;
+  transition: opacity 0.3s;
+}
+
+.edgeNext {
+  stroke: var(--cl-next);
+}
+
+.edgePrev {
+  stroke: var(--cl-prev);
+  stroke-dasharray: none;
+}
+
+.edgeFresh {
+  stroke: var(--cl-fresh);
+  stroke-width: 3.2;
+  stroke-dasharray: 1;
+  animation: draw 0.6s ease-out both;
+}
+
+.edgeFaded {
+  opacity: 0.35;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.head_next {
+  fill: var(--cl-next);
+}
+.head_prev {
+  fill: var(--cl-prev);
+}
+.head_fresh {
+  fill: var(--cl-fresh);
+}
+
+/* ---------- nodes ---------- */
+
+.nodeG {
+  animation: pop 0.35s ease-out both;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.node {
+  fill: var(--cl-surface);
+  stroke: var(--ifm-color-emphasis-600);
+  stroke-width: 2;
+  transition: fill 0.3s, stroke 0.3s, opacity 0.3s;
+}
+
+.nodeVisited {
+  fill: color-mix(in srgb, var(--cl-next) 22%, var(--cl-surface));
+}
+
+.nodeActive {
+  stroke: var(--cl-next);
+  stroke-width: 3;
+}
+
+.nodeNew {
+  stroke: var(--cl-fresh);
+  stroke-width: 3;
+}
+
+.nodeRemoved {
+  stroke: var(--cl-removed);
+  stroke-dasharray: 5 4;
+  opacity: 0.6;
+}
+
+.nodeText {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--ifm-font-color-base);
+}
+
+/* ---------- pointer labels ---------- */
+
+.ptr {
+  fill: var(--cl-surface);
+  stroke: var(--ifm-color-emphasis-500);
+  stroke-width: 1.2;
+}
+
+.ptrHead {
+  fill: var(--cl-next);
+  stroke: var(--cl-next);
+}
+
+.ptrMoved {
+  stroke: var(--cl-fresh);
+  stroke-width: 2;
+}
+
+.ptrText {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 13px;
+  fill: var(--ifm-font-color-base);
+}
+
+.ptrTextHead {
+  fill: var(--cl-on-primary);
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  font-size: 0.78rem;
+  color: var(--cl-muted);
+  padding-bottom: 0.4rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.swatchNext {
+  background: var(--cl-next);
+}
+.swatchPrev {
+  background: var(--cl-prev);
+}
+.swatchFresh {
+  background: var(--cl-fresh);
+}
+
+/* ---------- code panel ---------- */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--cl-border);
+}
+
+@media (max-width: 996px) {
+  .side {
+    border-left: none;
+    border-top: 1px solid var(--cl-border);
+  }
+}
+
+.code {
+  position: relative;
+  flex: 1;
+  max-height: 400px;
+  overflow: auto;
+  padding: 0.5rem 0;
+  background: var(--prism-background-color, var(--ifm-pre-background));
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+
+.codeLine {
+  display: flex;
+  white-space: pre;
+  border-left: 3px solid transparent;
+  transition: background-color 0.25s;
+}
+
+.codeLineActive {
+  background: color-mix(in srgb, var(--cl-next) 20%, transparent);
+  border-left-color: var(--cl-next);
+}
+
+.lineNo {
+  flex-shrink: 0;
+  width: 2rem;
+  padding-right: 0.6rem;
+  text-align: right;
+  color: var(--ifm-color-emphasis-500);
+  user-select: none;
+}
+
+.lineText {
+  padding-right: 1rem;
+}
+
+.comment {
+  color: var(--ifm-color-emphasis-600);
+  font-style: italic;
+}
+
+.vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0.55rem 0.9rem;
+  border-top: 1px solid var(--cl-border);
+  font-size: 0.82rem;
+  min-height: 2.4rem;
+}
+
+.var code {
+  font-size: 0.8rem;
+}
+
+.freed {
+  color: var(--cl-removed);
+}
+
+.emptyText {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 15px;
+  fill: var(--cl-muted);
+}
+
+.output {
+  font-family: var(--ifm-font-family-monospace);
+  color: var(--cl-next);
+}
+
+/* ---------- description & controls ---------- */
+
+.desc {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--cl-border);
+  background: var(--cl-surface);
+  min-height: 4.2rem;
+  font-size: 0.92rem;
+}
+
+.stepNo {
+  display: inline-block;
+  margin-right: 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--cl-next);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--cl-border);
+}
+
+.btn {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--cl-border);
+  background: var(--cl-surface);
+  color: var(--ifm-font-color-base);
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--cl-next);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btnPrimary {
+  background: var(--cl-next);
+  border-color: var(--cl-next);
+  color: var(--cl-on-primary);
+  font-weight: 700;
+  min-width: 7.5rem;
+}
+
+.range {
+  flex: 1;
+  min-width: 120px;
+  accent-color: var(--cl-next);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edgeFresh,
+  .nodeG {
+    animation: none;
+  }
+  .edge,
+  .node,
+  .codeLine {
+    transition: none;
+  }
+}

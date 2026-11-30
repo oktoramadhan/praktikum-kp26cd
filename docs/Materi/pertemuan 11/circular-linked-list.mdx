@@ -1,0 +1,663 @@
+---
+sidebar_position: 2
+description: "Circular Linked List (singly dan doubly) dalam bahasa C, lengkap dengan animasi operasi traversal, insert, dan delete"
+---
+
+import CodeBlock from "@theme/CodeBlock";
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
+import CircularListAnimation from "@site/src/components/CircularListAnimation";
+import Kode01 from "!!raw-loader!@site/docs/Materi/pertemuan 11/kode/01_singly_circular.c";
+import Kode02 from "!!raw-loader!@site/docs/Materi/pertemuan 11/kode/02_doubly_circular.c";
+import Kode03 from "!!raw-loader!@site/docs/Materi/pertemuan 11/kode/03_round_robin.c";
+
+# Circular Linked List
+
+Pada materi [Doubly Linked List](./doubly-linked-list.mdx), node pertama
+dan node terakhir selalu memiliki ujung `NULL`:
+
+- `head->prev` bernilai `NULL`
+- `tail->next` bernilai `NULL`
+
+Pada **Circular Linked List**, ujung `NULL` tersebut dihilangkan. Node
+terakhir disambungkan kembali ke node pertama sehingga seluruh node
+membentuk sebuah **lingkaran**.
+
+:::tip Cara menggunakan animasi
+Setiap animasi pada halaman ini menampilkan list di sebelah kiri dan kode C
+di sebelah kanan. Baris kode yang sedang dijalankan disorot, dan gambar list
+menunjukkan kondisi **setelah** baris tersebut dieksekusi.
+
+Gunakan tombol **Berikutnya ›** untuk maju satu langkah, atau **▶ Putar**
+untuk menjalankan semuanya. Panah hijau menandakan pointer yang baru saja
+diubah.
+:::
+
+---
+
+## Apa itu Circular Linked List?
+
+**Circular Linked List** adalah variasi linked list ketika node terakhir
+tidak menunjuk ke `NULL`, tetapi menunjuk kembali ke node pertama.
+
+```text
+Linked List biasa:
+
+HEAD -> 10 -> 20 -> 30 -> NULL
+
+Circular Linked List:
+
+HEAD -> 10 -> 20 -> 30 --+
+        ^                |
+        +----------------+
+```
+
+Akibatnya, jika kita terus mengikuti pointer `next` dari node mana pun,
+kita tidak akan pernah bertemu `NULL`. Kita akan terus berputar dan
+akhirnya kembali ke node tempat kita memulai.
+
+Konsekuensi penting dari sifat ini:
+
+- Dari node mana pun, kita bisa mencapai **semua** node lain.
+- Tidak ada "akhir" list, sehingga kondisi berhenti saat traversal
+  **tidak boleh** memakai `!= NULL`.
+- List kosong tetap direpresentasikan dengan `head == NULL`.
+- List berisi **satu node** adalah node yang `next`-nya menunjuk ke
+  **dirinya sendiri**.
+
+---
+
+## Jenis Circular Linked List
+
+Circular Linked List dibagi menjadi dua jenis:
+
+1. **Singly Circular Linked List:** setiap node memiliki pointer `next`,
+   dan node terakhir menunjuk kembali ke node pertama.
+2. **Doubly Circular Linked List:** setiap node memiliki pointer `prev`
+   dan `next`. Node terakhir terhubung ke node pertama, dan node pertama
+   juga terhubung kembali ke node terakhir.
+
+```text
+Singly Circular:
+
+HEAD -> [10] -> [20] -> [30]
+         ^                 |
+         |_________________|
+
+Doubly Circular:
+
+         +------ prev ------+
+         |                  v
+HEAD -> [10] <-> [20] <-> [30]
+         ^                  |
+         +------ next ------+
+```
+
+### Perbandingan dengan Linked List Biasa
+
+| | Singly | Doubly | Singly Circular | Doubly Circular |
+| :--- | :--- | :--- | :--- | :--- |
+| `next` node terakhir | `NULL` | `NULL` | node pertama | node pertama |
+| `prev` node pertama | tidak ada | `NULL` | tidak ada | node terakhir |
+| Kondisi berhenti traversal | `temp != NULL` | `temp != NULL` | kembali ke `head` | kembali ke `head` |
+| Mencari node terakhir dari `head` | O(n) | O(n) tanpa `tail` | O(n) | **O(1)** lewat `head->prev` |
+
+---
+
+## Singly Circular Linked List
+
+### Struktur Node
+
+Struktur node sama persis dengan Singly Linked List. Yang membedakan
+hanyalah **cara node-node tersebut disambungkan**.
+
+```c
+struct Node {
+    int data;
+    struct Node *next;
+};
+```
+
+### Membuat Node Baru
+
+```c
+struct Node *createNode(int data) {
+    struct Node *newNode = malloc(sizeof(struct Node));
+    if (newNode == NULL) {
+        return NULL;
+    }
+
+    newNode->data = data;
+    newNode->next = newNode;   // node tunggal menunjuk dirinya sendiri
+    return newNode;
+}
+```
+
+Perhatikan bahwa `newNode->next` diisi `newNode`, bukan `NULL`. Satu node
+yang berdiri sendiri sudah merupakan circular linked list yang valid:
+lingkaran berisi satu anggota.
+
+```text
+HEAD -> [10] --+
+         ^     |
+         +-----+
+```
+
+### Traversal
+
+Traversal dimulai dari `head` dan berhenti ketika pointer **kembali ke
+`head`**. Jalankan animasi berikut dan perhatikan apa yang terjadi
+setelah node 40 dicetak.
+
+<CircularListAnimation scenario="singly-traversal" />
+
+Ada dua hal penting pada kode tersebut.
+
+**1. Mengapa tidak memakai `while (temp != NULL)`?**
+
+Karena pada circular linked list tidak ada node yang `next`-nya `NULL`.
+Kondisi `temp != NULL` akan selalu benar, sehingga loop **tidak pernah
+berhenti** (infinite loop).
+
+**2. Mengapa memakai `do-while`, bukan `while (temp != head)`?**
+
+Pada awal traversal, `temp` sama dengan `head`. Jika kita menulis:
+
+```c
+struct Node *temp = head;
+while (temp != head) {   // langsung false!
+    printf("%d ", temp->data);
+    temp = temp->next;
+}
+```
+
+kondisi langsung bernilai `false` dan tidak ada satu node pun yang
+dicetak. Dengan `do-while`, badan loop dijalankan **minimal satu kali**
+sebelum kondisi diperiksa, sehingga `temp` sempat berpindah dari `head`.
+
+### Insert di Awal
+
+Untuk menambahkan node di awal, node baru harus disisipkan **di antara
+node terakhir dan `head`**. Artinya kita perlu mengubah `next` milik
+node terakhir, sehingga node terakhir harus dicari terlebih dahulu.
+
+<CircularListAnimation scenario="singly-insert-awal" />
+
+Urutan langkahnya:
+
+1. Buat node baru.
+2. Cari node terakhir, yaitu node yang `next`-nya adalah `head`.
+3. `newNode->next = head` — node baru menunjuk ke node pertama lama.
+4. `last->next = newNode` — node terakhir menunjuk ke node baru.
+5. Kembalikan `newNode` sebagai `head` baru.
+
+:::warning
+Jika langkah 4 dilupakan, node terakhir masih menunjuk ke `head` lama.
+Node baru tidak akan pernah dikunjungi saat traversal dimulai dari
+node lain, dan lingkarannya tidak lagi melewati node baru.
+:::
+
+### Insert di Akhir
+
+<CircularListAnimation scenario="singly-insert-akhir" />
+
+Bandingkan kode ini dengan kode insert di awal. **Keduanya identik**,
+kecuali pada baris terakhir:
+
+| Operasi | Nilai yang dikembalikan |
+| :--- | :--- |
+| Insert di awal | `newNode` (node baru menjadi `head`) |
+| Insert di akhir | `head` (head tidak berubah) |
+
+Ini terjadi karena pada lingkaran, posisi "di antara node terakhir dan
+node pertama" adalah posisi yang sama, baik untuk awal maupun akhir.
+Yang membedakan hanyalah node mana yang kita sebut sebagai `head`.
+
+### Insert di Posisi Tertentu
+
+Posisi dihitung mulai dari **1** (node `head`). Untuk menyisipkan node di
+posisi `pos`, kita perlu berhenti di node **sebelum** posisi tersebut,
+yaitu node di posisi `pos - 1`, lalu menyisipkan node baru setelahnya.
+
+<CircularListAnimation scenario="singly-insert-posisi" />
+
+Hal-hal yang perlu diperhatikan:
+
+| Nilai `pos` | Yang terjadi |
+| :--- | :--- |
+| `pos < 1` | Tidak valid, list tidak diubah. |
+| `pos == 1` | Sama dengan insert di awal, sehingga cukup memanggil `insertAtBeginning()`. `head` berubah. |
+| `2` sampai `jumlah node` | Node disisipkan di tengah list. |
+| `jumlah node + 1` | `temp` berhenti di node terakhir, sehingga node baru menjadi node terakhir dan `newNode->next` otomatis menunjuk ke `head`. |
+| Lebih dari `jumlah node + 1` | `temp` kembali ke `head` sebelum loop selesai, posisi tidak valid. |
+
+Ada dua detail penting pada kode tersebut.
+
+**1. Pengecekan `temp == head` di dalam loop.** Pada linked list biasa,
+posisi yang terlalu besar dideteksi ketika `temp` menjadi `NULL`. Pada
+circular linked list `temp` tidak pernah `NULL`, sehingga posisi yang
+terlalu besar dideteksi ketika `temp` **kembali ke `head`**.
+
+**2. Node dibuat setelah posisi divalidasi.** Jika `createNode()`
+dipanggil di awal fungsi lalu posisinya ternyata tidak valid, node
+tersebut tidak pernah dimasukkan ke list dan tidak pernah di-`free`,
+sehingga terjadi kebocoran memori (*memory leak*).
+
+Urutan dua baris penyambungnya juga tidak boleh ditukar:
+
+```c
+newNode->next = temp->next;   // 1. simpan dulu node setelah temp
+temp->next = newNode;         // 2. baru ubah temp->next
+```
+
+Jika baris kedua dijalankan lebih dulu, alamat node setelah `temp` akan
+hilang, dan `newNode->next = temp->next` justru membuat `newNode`
+menunjuk ke dirinya sendiri.
+
+### Menghapus Node
+
+Untuk menghapus node, kita mencari node tersebut sambil menyimpan node
+sebelumnya (`prev`), kemudian membuat `prev` melompati node yang dihapus.
+
+<CircularListAnimation scenario="singly-delete" />
+
+Fungsi `deleteNode()` menangani beberapa kemungkinan:
+
+| Kasus | Penanganan |
+| :--- | :--- |
+| List kosong | Kembalikan `NULL` |
+| Data tidak ditemukan | `curr` kembali ke `head`, hentikan pencarian |
+| Hanya satu node | `free` node tersebut, list menjadi kosong (`NULL`) |
+| Menghapus `head` | Cari node terakhir, pindahkan `head`, sambungkan `last->next` ke `head` baru |
+| Menghapus node lain | `prev->next = curr->next` |
+
+Menghapus `head` membutuhkan langkah tambahan karena node terakhir
+menunjuk ke `head`. Jika `head` dihapus tanpa memperbarui `last->next`,
+node terakhir akan menunjuk ke memori yang sudah dibebaskan
+(*dangling pointer*).
+
+### Kasus Khusus
+
+Operasi linked list paling sering salah bukan pada kasus umum, melainkan
+pada kasus-kasus di ujung: list kosong, list berisi satu node, dan data
+yang tidak ada. Pilih tab di bawah ini untuk melihat bagaimana kode di
+atas menangani setiap kasus.
+
+<Tabs>
+  <TabItem value="kosong" label="Insert ke list kosong" default>
+
+Saat list kosong, tidak ada node terakhir yang bisa dicari. Node baru
+langsung menjadi `head`, dan karena `createNode()` mengisi `next` dengan
+dirinya sendiri, lingkaran berisi satu node sudah langsung terbentuk.
+
+<CircularListAnimation scenario="singly-insert-kosong" />
+
+  </TabItem>
+  <TabItem value="satu-node" label="Hapus satu-satunya node">
+
+Jika node yang dihapus adalah satu-satunya node, tidak ada tetangga yang
+perlu disambungkan. Yang penting adalah mengembalikan `NULL` agar `head`
+di `main()` tidak menunjuk ke memori yang sudah dibebaskan.
+
+<CircularListAnimation scenario="singly-delete-satu-node" />
+
+  </TabItem>
+  <TabItem value="tidak-ditemukan" label="Data tidak ditemukan">
+
+Pencarian harus berhenti setelah satu putaran penuh. Tanpa pengecekan
+`curr == head`, loop `while (curr->data != key)` akan berputar
+selamanya karena tidak ada `NULL` yang menghentikannya.
+
+<CircularListAnimation scenario="singly-delete-tidak-ditemukan" />
+
+  </TabItem>
+</Tabs>
+
+:::tip Kebiasaan yang baik
+Setiap kali menulis operasi pada circular linked list, uji fungsinya
+dengan **list kosong**, **list satu node**, **list dua node**, dan
+**data yang tidak ada**. Kasus dua node juga penting karena pada saat
+itu `head->next` dan node terakhir adalah node yang sama.
+:::
+
+### Membebaskan Memori
+
+Fungsi `freeList()` untuk linked list biasa berhenti ketika bertemu
+`NULL`. Pada circular linked list, kita berhenti ketika kembali ke `head`.
+
+```c
+void freeList(struct Node *head) {
+    if (head == NULL) return;
+
+    struct Node *curr = head->next;
+    while (curr != head) {
+        struct Node *nextNode = curr->next;
+        free(curr);
+        curr = nextNode;
+    }
+    free(head);
+}
+```
+
+`head` dibebaskan paling akhir, karena alamatnya dipakai sebagai penanda
+kapan loop harus berhenti.
+
+### Program Lengkap Singly Circular
+
+<CodeBlock language="c" title="01_singly_circular.c" showLineNumbers>
+  {Kode01}
+</CodeBlock>
+
+Output:
+
+```text
+List awal          : 10 20 30
+Insert 5 di awal   : 5 10 20 30
+Insert 40 di akhir : 5 10 20 30 40
+Insert 25 di pos 3 : 5 10 25 20 30 40
+Insert 99 di pos 9 : Posisi tidak valid
+Hapus 30           : 5 10 25 20 40
+Hapus 5 (head)     : 10 25 20 40
+Data 99 tidak ditemukan
+7 langkah dari head: 10 25 20 40 10 25 20
+```
+
+Baris terakhir membuktikan bahwa list benar-benar melingkar: berjalan
+7 langkah pada list berisi 4 node tidak pernah menemui `NULL`, melainkan
+terus berputar.
+
+---
+
+## Doubly Circular Linked List
+
+### Struktur Node
+
+Struktur node sama dengan Doubly Linked List:
+
+```c
+struct Node {
+    int data;
+    struct Node *prev;
+    struct Node *next;
+};
+```
+
+Pada Doubly Circular Linked List:
+
+- `head->prev` menunjuk ke **node terakhir**.
+- node terakhir `->next` menunjuk kembali ke **`head`**.
+
+Karena `head->prev` selalu menunjuk ke node terakhir, kita **tidak perlu
+menyimpan pointer `tail`** secara terpisah.
+
+### Insert di Akhir dalam O(1)
+
+Pada singly circular, insert di akhir membutuhkan loop untuk mencari node
+terakhir. Pada doubly circular, node terakhir langsung didapat dari
+`head->prev`.
+
+<CircularListAnimation scenario="doubly-insert-akhir" />
+
+Ada **empat** pointer yang harus diatur saat menyisipkan node:
+
+```text
+newNode->next = head;     // node baru -> maju ke head
+newNode->prev = last;     // node baru -> mundur ke last
+last->next    = newNode;  // last      -> maju ke node baru
+head->prev    = newNode;  // head      -> mundur ke node baru
+```
+
+Insert di awal menggunakan empat langkah yang sama, hanya saja fungsi
+mengembalikan `newNode` sebagai `head` baru.
+
+### Insert di Posisi Tertentu
+
+Pencarian posisinya sama persis dengan versi singly. Perbedaannya hanya
+pada bagian penyambungan, karena ada empat pointer yang harus diatur:
+
+```c
+newNode->next = temp->next;   // node baru -> maju ke node setelah temp
+newNode->prev = temp;         // node baru -> mundur ke temp
+temp->next->prev = newNode;   // node setelah temp -> mundur ke node baru
+temp->next = newNode;         // temp -> maju ke node baru
+```
+
+Baris `temp->next->prev = newNode` harus dijalankan **sebelum**
+`temp->next = newNode`. Setelah `temp->next` diubah, kita tidak lagi
+punya akses ke node yang sebelumnya berada setelah `temp`.
+
+### Traversal Mundur
+
+Traversal maju sama persis dengan singly circular. Untuk traversal
+mundur, kita mulai dari node terakhir (`head->prev`) dan mengikuti
+pointer `prev` sampai kembali ke node terakhir.
+
+<CircularListAnimation scenario="doubly-traversal-mundur" />
+
+### Menghapus Node
+
+Karena setiap node mengetahui node sebelum dan sesudahnya, kita tidak
+perlu menyimpan `prev` secara manual saat mencari. Menghapus `head` pun
+tidak memerlukan pencarian node terakhir.
+
+<CircularListAnimation scenario="doubly-delete" />
+
+Inti penghapusannya hanya dua baris:
+
+```c
+curr->prev->next = curr->next;   // tetangga kiri melompati curr
+curr->next->prev = curr->prev;   // tetangga kanan melompati curr
+```
+
+Kedua baris ini berlaku untuk node di posisi mana pun, termasuk `head`
+dan node terakhir, karena pada lingkaran setiap node selalu memiliki
+tetangga kiri dan kanan.
+
+### Program Lengkap Doubly Circular
+
+<CodeBlock language="c" title="02_doubly_circular.c" showLineNumbers>
+  {Kode02}
+</CodeBlock>
+
+Output:
+
+```text
+Maju   : 5 10 20 25 30 40
+Mundur : 40 30 25 20 10 5
+Hapus 5 (head) -> maju   : 10 20 25 30 40
+Hapus 30       -> maju   : 10 20 25 40
+                  mundur : 40 25 20 10
+head->prev = 40 (node terakhir)
+head->prev->next = 10 (kembali ke head)
+```
+
+Program ini menyisipkan 25 di posisi 4 dengan `insertAtPosition()`.
+Hasil traversal maju dan mundur yang saling berkebalikan menunjukkan
+bahwa pointer `next` dan `prev` tersambung dengan benar.
+
+Perhatikan `freeList()` pada program ini menggunakan cara lain: lingkaran
+diputus terlebih dahulu (`head->prev->next = NULL`), sehingga list
+berubah menjadi doubly linked list biasa yang bisa dibebaskan dengan
+loop `while (head != NULL)`.
+
+---
+
+## Kompleksitas Operasi
+
+Tabel berikut merangkum kompleksitas waktu setiap operasi untuk
+implementasi pada halaman ini, yaitu list yang hanya menyimpan pointer
+`head`. *n* adalah jumlah node dan *k* adalah posisi yang dituju.
+
+| Operasi | Singly Circular | Doubly Circular | Penjelasan |
+| :--- | :---: | :---: | :--- |
+| Mengakses node pertama | O(1) | O(1) | Langsung dari `head`. |
+| Mengakses node terakhir | O(n) | **O(1)** | Singly harus berjalan sampai `last->next == head`; doubly cukup `head->prev`. |
+| Traversal | O(n) | O(n) | Setiap node dikunjungi satu kali. |
+| Insert di awal | O(n) | **O(1)** | Singly perlu mencari node terakhir untuk memperbarui `last->next`. |
+| Insert di akhir | O(n) | **O(1)** | Sama seperti insert di awal, hanya `head` yang tidak berubah. |
+| Insert di posisi *k* | O(k) | O(k) | Berjalan sampai node di posisi *k − 1*. Khusus *k* = 1 pada singly menjadi O(n) karena memanggil insert di awal. |
+| Searching | O(n) | O(n) | Paling buruk memutari seluruh list. |
+| Hapus berdasarkan nilai | O(n) | O(n) | Didominasi oleh pencarian nilai. |
+| Hapus `head` | O(n) | **O(1)** | Singly perlu mencari node terakhir; doubly sudah punya `head->prev`. |
+| Hapus node yang alamatnya sudah diketahui | O(n) | **O(1)** | Singly harus mencari node sebelumnya; doubly sudah punya `curr->prev`. |
+| Rotasi (memindah `head` *k* langkah) | O(k) | O(k) | Cukup menggeser `head`, tidak ada node yang dipindah. |
+
+Dari tabel tersebut, terlihat bahwa keunggulan utama Doubly Circular
+Linked List adalah **akses ke node terakhir dalam O(1)**. Sebagian besar
+operasi yang pada singly bernilai O(n) menjadi O(1) karena hal ini.
+Harganya adalah satu pointer tambahan (`prev`) di setiap node, sehingga
+membutuhkan lebih banyak memori dan lebih banyak pointer yang harus
+dijaga saat insert maupun delete.
+
+:::note
+Singly circular juga bisa mendapatkan insert di awal dan di akhir dalam
+O(1), yaitu dengan menyimpan pointer ke node **terakhir** alih-alih ke
+`head`, karena `last->next` selalu adalah node pertama. Teknik ini
+dipakai pada program Round-Robin di bawah.
+:::
+
+---
+
+## Aplikasi Circular Linked List
+
+| Aplikasi | Kegunaan |
+| :--- | :--- |
+| **Round-Robin Scheduling** | Mengatur giliran proses secara bergantian dalam urutan melingkar. |
+| **Circular Buffer** | Mengelola aliran data berkelanjutan dengan posisi yang berputar. |
+| **Turn-Based Game** | Mengatur giliran pemain secara melingkar. |
+| **Music/Video Playlist** | Memutar kembali daftar ke item pertama setelah mencapai item terakhir (mode *repeat*). |
+
+### Studi Kasus: Round-Robin Scheduling
+
+Sistem operasi sering membagi waktu CPU secara bergiliran. Setiap proses
+mendapat jatah waktu (*quantum*). Jika belum selesai, proses tersebut
+menunggu giliran berikutnya. Setelah proses terakhir, giliran kembali ke
+proses pertama. Pola ini sangat cocok dengan circular linked list.
+
+Program berikut menyimpan pointer ke node **terakhir** (`tail`), karena
+`tail->next` selalu merupakan node pertama. Dengan begitu, menambah
+proses di akhir antrean cukup O(1) tanpa traversal.
+
+<CodeBlock language="c" title="03_round_robin.c" showLineNumbers>
+  {Kode03}
+</CodeBlock>
+
+Output:
+
+```text
+t= 3  P1 jalan 3 unit, sisa 2
+t= 6  P2 jalan 3 unit, sisa 0
+       P2 selesai
+t= 9  P3 jalan 3 unit, sisa 4
+t=11  P1 jalan 2 unit, sisa 0
+       P1 selesai
+t=14  P3 jalan 3 unit, sisa 1
+t=15  P3 jalan 1 unit, sisa 0
+       P3 selesai
+Semua proses selesai pada t=15
+```
+
+Pointer `curr` terus berputar `P1 → P2 → P3 → P1 → ...` tanpa perlu
+dikembalikan secara manual ke awal. Proses yang selesai dikeluarkan dari
+lingkaran dengan `prev->next = curr->next`, persis seperti pada
+animasi penghapusan node.
+
+---
+
+## Common Mistakes pada Circular Linked List
+
+### 1. Memakai `!= NULL` sebagai Kondisi Berhenti
+
+```c
+// SALAH: infinite loop
+while (temp != NULL) {
+    printf("%d ", temp->data);
+    temp = temp->next;
+}
+```
+
+Gunakan `do { ... } while (temp != head);`.
+
+### 2. Memakai `while (temp != head)` Tanpa `do`
+
+Kondisi langsung `false` pada iterasi pertama karena `temp` dimulai dari
+`head`, sehingga tidak ada node yang diproses.
+
+### 3. Lupa Menyambungkan Node Terakhir
+
+Saat insert di awal atau menghapus `head`, `next` milik node terakhir
+juga harus diperbarui. Jika tidak, lingkaran tidak lagi melewati `head`
+yang baru, atau lebih buruk lagi, menunjuk ke node yang sudah di-`free`.
+
+### 4. Tidak Menangani Kasus Satu Node
+
+Pada list berisi satu node, `curr->next == curr`. Jika kasus ini tidak
+ditangani secara khusus saat menghapus, `head` akan tetap menunjuk ke
+node yang sudah dibebaskan.
+
+### 5. Membebaskan Memori dengan Loop Biasa
+
+`freeList()` versi linked list biasa akan berputar terus atau mengakses
+memori yang sudah di-`free`. Berhentilah saat kembali ke `head`, atau
+putus lingkarannya terlebih dahulu.
+
+---
+
+## Practice
+
+Kerjakan latihan berikut menggunakan `01_singly_circular.c` atau
+`02_doubly_circular.c` sebagai dasar.
+
+### Practice 1 — Menghitung Jumlah Node
+
+Buat function `int countNodes(struct Node *head)` yang mengembalikan
+jumlah node pada singly circular linked list. Pastikan function
+mengembalikan `0` untuk list kosong.
+
+### Practice 2 — Searching
+
+Buat function `int search(struct Node *head, int key)` yang mengembalikan
+posisi (dimulai dari 1) node bernilai `key`, atau `-1` jika tidak
+ditemukan. Pastikan pencarian berhenti setelah satu putaran.
+
+### Practice 3 — Rotasi List
+
+Buat function `struct Node *rotate(struct Node *head, int k)` yang
+memindahkan `head` sebanyak `k` langkah ke depan.
+
+```text
+Sebelum (k = 2): 10 20 30 40 50
+Sesudah        : 30 40 50 10 20
+```
+
+Petunjuk: pada circular linked list, rotasi **tidak** memerlukan
+pemindahan node sama sekali.
+
+### Practice 4 — Permainan Giliran
+
+Buat program yang menyimpan nama 5 pemain dalam circular linked list.
+Mulai dari pemain pertama, hitung 3 pemain secara melingkar dan keluarkan
+pemain ketiga dari lingkaran. Ulangi sampai tersisa satu pemain, lalu
+cetak nama pemenangnya.
+
+---
+
+## Ringkasan
+
+**Circular Linked List** adalah linked list yang node terakhirnya
+terhubung kembali ke node pertama, sehingga tidak ada ujung `NULL`.
+
+```text
+Singly Circular  -> last->next == head
+Doubly Circular  -> last->next == head  dan  head->prev == last
+Node tunggal     -> node->next == node (dan node->prev == node)
+List kosong      -> head == NULL
+Traversal        -> do { ... } while (temp != head);
+Insert           -> sisipkan di antara node terakhir dan head
+Insert posisi k  -> berhenti di node k-1; posisi tidak valid jika kembali ke head
+Delete           -> sambungkan tetangga, perbarui head bila perlu
+```
+
+Dengan memahami bahwa setiap operasi pada circular linked list harus
+**menjaga lingkaran tetap utuh**, kalian dapat menerapkannya pada
+berbagai kebutuhan yang bersifat bergiliran dan berulang.
