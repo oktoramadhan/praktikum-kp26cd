@@ -1,0 +1,131 @@
+# Rekursi
+
+Rekursi merupakan metode pada pemrograman yang menghasilkan sebuah fungsi memanggil dirinya sendiri.
+
+Contoh rekursi:
+
+```c
+#include <stdio.h>
+
+void inf(){
+printf("infinite recursion \n");
+inf();
+}
+
+int main(){
+	inf();
+	return 0;
+}
+```
+
+Pada contoh kode di atas, ketika inf() dipanggil di main(), inf() akan mencetak teks ke terminal lalu memanggil dirinya sendiri. Karena tidak ada batasan dalam memanggil dirinya sendiri, inf() akan terus memanggil dirinya sendiri hingga terjadi *stack overflow*, yaitu keadaan ketika memori dipakai terlalu banyak pada call stack.
+
+## Base Case
+
+Agar fungsi tidak melakukan rekursi tak hingga, kita perlu *base case* yang akan menghentikan rekursi ketika kondisi terpenuhi:
+
+```c
+#include <stdio.h>
+
+void infBase(int n){
+    if (n <= 0){
+    return;
+    }
+    printf("level rekursi: %d \n", n);
+    infBase(n-1);
+}
+
+int main(){
+	infBase(5);
+	return 0;
+}
+```
+
+## Kelebihan dan Kekurangan Rekursi
+
+### Kelebihan
+
+- Membuat kode lebih simpel
+- Mempermudah penyelesaian masalah spesifik seperti *tower of Hanoi* dan *tree traversal*
+
+### Kekurangan
+
+- Lebih lambat daripada iterasi perulangan karena *function call overhead* setiap fungsi memanggil dirinya sendiri
+- Memakan ruang lebih di *function call stack*
+- Dapat terjadi stack overflow bila kedalaman rekursi terlalu dalam
+
+## Aplikasi Rekursi
+
+### Factorial
+
+```c
+#include <stdio.h>
+
+int factorial(int n){
+    if (n <= 0){
+    return 1;
+    }
+    return n*factorial(n-1);
+}
+
+int main(){
+	printf("%d\n", factorial(5));
+	return 0;
+}
+```
+
+### Deret Fibonacci
+
+```c
+#include <stdio.h>
+
+int fibonacci(int n){
+    if (n == 0){
+    return 0;
+    }
+    else if (n == 1){
+    return 1;
+    }
+    return fibonacci(n-1) + fibonacci(n-2);
+}
+
+int main(){
+	printf("%d\n", fibonacci(7));
+	return 0;
+}
+```
+
+### Binary Search
+
+```c
+#include <stdio.h>
+
+int binSearch(int arr[], int low, int high, int n){
+    if (low <= high){
+	    int mid = low + (high - low) / 2;
+	    
+	    // n berada di tengah
+	    if (arr[mid] == n){
+		    return mid;
+	    }
+	    
+	    // n berada di kiri array
+	    if (arr[mid] < n){
+		    return binSearch(arr, mid + 1, high, n);
+	    }
+	    
+	    // n berada di kanan array
+	    return binSearch(arr, low, mid - 1, n);
+    }
+    
+    // n tidak ditemukan
+    return -1;
+}
+
+int main(){
+	int arr[] = {10, 30, 43, 44, 58, 61, 69, 70, 80, 93};
+	int size = sizeof(arr) / sizeof(arr[0]);
+	printf("index: %d\n", binSearch(arr, 0, size - 1, 70));
+	return 0;
+}
+```
